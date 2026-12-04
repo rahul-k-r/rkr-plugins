@@ -42,6 +42,7 @@ function render(s, key, dir) {
     /^(BLOCKING|MAJOR)$/i.test(f.severity || '')
   );
   const openWork = list(s.discovered_work).filter((w) => !w.resolution);
+  const deferred = list(s.discovered_work).filter((w) => w.resolution === 'deferred').length;
   const batches = list(s.plan && s.plan.subtasks).filter((t) => t.status !== 'DONE');
   const notes = list(s.final_review && s.final_review.notes);
   const pendingDecisions = escalations.length > 0 || !!cp.pending_question;
@@ -103,6 +104,7 @@ function render(s, key, dir) {
   for (const w of openWork)
     pending.push(`- Discovered work, undecided: ${oneLine(w.description)} — evidence ${oneLine(w.evidence)}; recommended: ${oneLine(w.recommendation)}`);
   if (pending.length) out.push('## Pending work', ...pending, '');
+  if (deferred) out.push(`${deferred} discovered-work item(s) deferred — review them any time with \`/sdlc:triage ${key}\`.`, '');
 
   if (notes.length) {
     out.push('## Review notes (look at these first)');
@@ -183,6 +185,8 @@ function renderBatch(b, storiesDir) {
   if (waiting.length && b.phase === 'DONE') {
     out.push('## Waiting on a merge you owe', ...waiting.map((r) => `- ${r.st.key}: waits for ${list(b.edges).filter((e) => e.to === r.st.key).map((e) => e.from).join(', ') || 'a predecessor'} to be merged`), '');
   }
+  const deferred = rows.reduce((n, r) => n + (r.s ? list(r.s.discovered_work).filter((w) => w.resolution === 'deferred').length : 0), 0);
+  if (deferred) out.push(`${deferred} deferred discovered-work item(s) across the batch — review them any time, before or after closing the batch, with \`/sdlc:triage --batch ${b.batch_id}\`.`, '');
   const commentsPosted = Object.values((b.comments && b.comments.tickets) || {}).some((t) => t && t.posted_at);
   out.push('## Next action');
   out.push(

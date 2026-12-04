@@ -61,7 +61,7 @@ Then ask the developer:
 
 ## Phase 2 — Surface candidate issues (Q3 set). **STOP for developer.**
 
-Based on the AC, ground truth, and the confirmed scope, identify 2–5 candidate design issues — the decisions that actually matter for this story. Present them as a numbered list of one-line questions (not answers). For example:
+Based on the AC, ground truth, and the confirmed scope, identify up to 5 candidate design issues — only the decisions that actually matter for this story (a question the AC, the code or a locked decision already answers is not one). Present them as a numbered list of one-line questions (not answers). For example:
 
 > 1. How should X fail when Y is unavailable?
 > 2. Should Z live in package A or package B?

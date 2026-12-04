@@ -31,6 +31,8 @@ process.stdin.on('end', () => {
 
   const storiesDir = path.join(root, 'docs', 'stories');
   const lines = [];
+  let deferred = 0;
+  const deferredIn = new Set();
   try {
     const batchRoot = path.join(storiesDir, '_batch');
     for (const id of fs.existsSync(batchRoot) ? fs.readdirSync(batchRoot) : []) {
@@ -62,6 +64,11 @@ process.stdin.on('end', () => {
         );
         continue;
       }
+      const d = (Array.isArray(s.discovered_work) ? s.discovered_work : []).filter((w) => w && w.resolution === 'deferred').length;
+      if (d) {
+        deferred += d;
+        deferredIn.add(key);
+      }
       if (DONE.has(s.phase)) continue;
       // A batch member is resumed through its orchestrator, never on its own.
       const resumeCmd = s.batch && s.batch.id ? '/sdlc:batch-run --resume' : `/sdlc:story-run ${s.story_key} --resume`;
@@ -80,6 +87,9 @@ process.stdin.on('end', () => {
     }
   } catch {
     process.exit(0); // no docs/stories in this repo
+  }
+  if (deferred) {
+    lines.push(`- ${deferred} deferred discovered-work item(s) across ${deferredIn.size} ${deferredIn.size === 1 ? 'story' : 'stories'} — /sdlc:triage when you want to decide them.`);
   }
 
   if (lines.length) {

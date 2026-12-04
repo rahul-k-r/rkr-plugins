@@ -45,4 +45,12 @@ describe('session-start announcements', () => {
   test('finished stories are silent', () => {
     assert.strictEqual(announce((r) => writeStoryState(r, 'ABC-1', { story_key: 'ABC-1', branch: 'b', phase: 'CLOSED' })).trim(), '');
   });
+
+  test('deferred discovered work in finished stories is announced once, as a count, with the triage command', () => {
+    const out = announce((r) => {
+      writeStoryState(r, 'ABC-1', { story_key: 'ABC-1', branch: 'b', phase: 'CLOSED', discovered_work: [{ resolution: 'deferred' }, { resolution: 'dropped: stale' }] });
+      writeStoryState(r, 'ABC-2', { story_key: 'ABC-2', branch: 'b', phase: 'PR_OPENED', discovered_work: [{ resolution: 'deferred' }, { resolution: null }] });
+    });
+    assert.match(out, /2 deferred discovered-work item\(s\) across 2 stor(y|ies) — \/sdlc:triage/);
+  });
 });

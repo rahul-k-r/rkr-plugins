@@ -58,7 +58,7 @@ Skip if greenfield with no prior code to reconcile against.
 
 ### Key Design Issues (Q3 loop — the core)
 
-**Q3 — Surface and probe the 2–5 decisions that matter**
+**Q3 — Surface and probe the decisions that matter (up to 5)**
 
 This is iterative. For each issue identified:
 
