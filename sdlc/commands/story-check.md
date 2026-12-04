@@ -34,7 +34,7 @@ Arguments arrive as `$ARGUMENTS`: `$1` is the story key — a real tracker key, 
 
 4. **Run the local quality gate — or reuse a fresh one.** If `/sdlc:story-pr` or `/sdlc:build-check` ran earlier in *this same conversation* and reported green, and **nothing has changed since** — no new commits, working tree unchanged — reuse those results (say so, and cite when they were produced). Otherwise run the gate fresh with real outcomes. If a linter isn't installed locally, mark it **"deferred to CI lint"** rather than GAP — a green CI lint check satisfies it.
 
-5. **Confirm test coverage.** Verify new behavior is actually covered by tests (table-driven where the repo's conventions favor it), not just that the suite passes.
+5. **Confirm test coverage.** Verify new behavior is actually covered by tests (table-driven where the repo's conventions favor it), not just that the suite passes — every outcome each AC states, tested through its entry point; a high test count is not coverage.
 
 6. **Check CI — but only if a PR exists.** CI runs on the PR, so it won't have run before one is opened:
    - **No PR yet:** CI is **PENDING**, not a failure. The local gate is the pre-PR substitute. Cap the verdict at *ready to open the PR*.
