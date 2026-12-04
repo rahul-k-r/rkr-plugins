@@ -45,8 +45,10 @@
 
 ## 3. Key Design Issues
 
-<!-- This is the heart of the design note. Surface the 2–5 decisions that
-     actually matter for this story. Trivial stories may have only one.
+<!-- This is the heart of the design note. Surface the decisions (up to 5)
+     that actually matter for this story — questions the AC, the code or a
+     locked decision already answer are not issues. When nothing is
+     contested, write a single "### 3.1 Approach" stating the approach.
 
      Per issue, follow the structure below. Do not pad — if an issue has an
      obvious answer, say so briefly and move on. The value is in the

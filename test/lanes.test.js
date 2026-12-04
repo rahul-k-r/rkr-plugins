@@ -25,7 +25,7 @@ describe('lanes: the story-run contract', () => {
     assert.match(STORY_RUN, /\*\*Resolve `lanes_cap`\*\*/);
     assert.match(STORY_RUN, /"lanes_cap": 2/);
     assert.match(STORY_RUN, /"lanes": \{"be": \{"status": "ACTIVE\|MERGED\|ABANDONED"/);
-    assert.match(STORY_RUN, /"schema_version": 7/);
+    assert.match(STORY_RUN, /"schema_version": 8/);
   });
 
   test('lane sections merge with a merge commit, never a squash, and clean up', () => {

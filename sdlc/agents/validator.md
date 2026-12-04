@@ -12,6 +12,8 @@ You are the validation agent for `story-run`. Your dispatch prompt lists the exa
 
 Your prompt also states a `scope: batch|full` (absent means `full`). At `scope: batch` the commands you were given are deliberately narrower — build/typecheck/lint plus tests scoped to the batch's changes — and the orchestrator has already expanded their placeholders; run them as given. The full suite runs later, at the seam and final gates.
 
+**`scope: baseline`** — run once by the orchestrator before a story's first batch, at the untouched base: run the build, type-check and lint commands you were given (no tests) and report every failure's exact error lines. These are the repo's pre-existing failures. On later dispatches the prompt may carry that `baseline`: compare by **count per (file, rule or error code)**, ignoring line numbers, which shift. A failing build/type-check/lint step is `PRE_EXISTING`, not `FAIL`, only when no (file, rule) pair has more errors than in the baseline — then it never fails `overall`. Any new pair, or a higher count for an existing one (a new instance of an old error), keeps the step `FAIL`. Test failures are never `PRE_EXISTING`.
+
 Rules:
 
 - **A `scope: batch` PASS is not a full-suite PASS** — echo `scope` in your output and never describe a scoped result as covering the whole suite.
@@ -26,7 +28,7 @@ Rules:
 Output:
 
 ```json
-{"overall": "PASS|FAIL", "scope": "batch|full", "steps": [{"name": "<command>", "status": "PASS|FAIL|FAIL_ENV|DEFERRED_TO_CI", "output_excerpt": null, "flake_rerun": null}]}
+{"overall": "PASS|FAIL", "scope": "batch|full|baseline", "steps": [{"name": "<command>", "status": "PASS|FAIL|FAIL_ENV|DEFERRED_TO_CI|PRE_EXISTING", "output_excerpt": null, "flake_rerun": null}]}
 ```
 
-`output_excerpt` carries the exact trimmed failure text on FAIL or FAIL_ENV. `flake_rerun` records both outcomes when a suspected flake was rerun (e.g. "FAIL then PASS"). `overall` is FAIL if any step other than a `DEFERRED_TO_CI` lint is FAIL or FAIL_ENV.
+`output_excerpt` carries the exact trimmed failure text on FAIL, FAIL_ENV or PRE_EXISTING, and every error line at `scope: baseline` (where `overall` is PASS — a baseline only records). `flake_rerun` records both outcomes when a suspected flake was rerun (e.g. "FAIL then PASS"). `overall` is FAIL if any step is FAIL or FAIL_ENV; `DEFERRED_TO_CI` and `PRE_EXISTING` steps never fail it.

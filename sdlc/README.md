@@ -112,6 +112,8 @@ All commands are callable as `/sdlc:<command>`:
   Autonomous multi-PR review subsystem: performs parallel story PR reviews with cross-ticket compatibility checks and sprint-close validation.
 - **`/sdlc:review-fix [<PR-URL>] [flags]`**:
   Triages review comments on your PR into fixable vs. needs-judgment, fixes the fixable in batches, re-reviews, and pushes fixes.
+- **`/sdlc:triage [<KEY>...] [--batch <ID>...] [--all] [<focus>]`**:
+  Triages the discovered work that story and batch runs defer — across any number of finished runs, whenever you choose — into new tickets, comments on existing ones, or drops, only for items you pick.
 - **`/sdlc:build-check [flags]`**:
   Runs the repository's full local quality gate (build, lint, typecheck, unit tests) and reports PASS/FAIL per step.
 - **`/sdlc:commit [KEY] [message]`**:

@@ -76,6 +76,33 @@ describe('status', () => {
     assert.strictEqual(status(md), 'NEEDS_ACTION');
     assert.match(md, /flaky retry/);
   });
+
+  test('deferred discovered work does not hold a story open; it is counted with the triage command', () => {
+    const md = handoff({
+      phase: 'CLOSED',
+      discovered_work: [
+        { description: 'flaky retry', evidence: 'a.go:3', resolution: 'deferred' },
+        { description: 'slow query', evidence: 'b.go:9', resolution: 'deferred' },
+      ],
+    });
+    assert.strictEqual(status(md), 'DONE');
+    assert.doesNotMatch(md, /undecided/);
+    assert.match(md, /2 discovered-work item\(s\) deferred.*\/sdlc:triage/);
+  });
+
+  test('an undecided item still holds a story open when others are deferred', () => {
+    const md = handoff({
+      phase: 'CLOSED',
+      discovered_work: [
+        { description: 'flaky retry', evidence: 'a.go:3', resolution: null },
+        { description: 'slow query', evidence: 'b.go:9', resolution: 'deferred' },
+      ],
+    });
+    assert.strictEqual(status(md), 'NEEDS_ACTION');
+    assert.match(md, /undecided: flaky retry/);
+    assert.doesNotMatch(md, /undecided: slow query/);
+    assert.match(md, /1 discovered-work item\(s\) deferred/);
+  });
 });
 
 describe('next action', () => {
@@ -181,6 +208,17 @@ describe('batch rollup', () => {
     assert.match(md, /\| A-1 \| PAUSED \| PAUSED \| — \| 1 \|/);
     assert.match(md, /\| A-2 \| WAITING .* A-1 \(needs-code\) \|/);
     assert.match(md, /batch-run --resume/);
+  });
+
+  test('deferred discovered work across members is counted with the batch-scoped triage command', () => {
+    const md = batch(
+      { phase: 'DONE', stories: [{ key: 'A-1', status: 'CLOSED' }, { key: 'A-2', status: 'CLOSED' }] },
+      {
+        'A-1': { phase: 'CLOSED', discovered_work: [{ description: 'x', resolution: 'deferred' }, { description: 'y', resolution: 'created:ID-9' }] },
+        'A-2': { phase: 'CLOSED', discovered_work: [{ description: 'z', resolution: 'deferred' }] },
+      }
+    );
+    assert.match(md, /2 deferred discovered-work item\(s\).*\/sdlc:triage --batch batch-1/);
   });
 
   test('a fully settled batch is DONE; blocked stories make it NEEDS_ACTION', () => {

@@ -18,7 +18,12 @@ Your dispatch prompt states the effective working root (an absolute worktree pat
 Review, in priority order:
 
 1. **Design conformance.** Does the diff violate any quoted decision, `DECISIONS.md` entry, or ADR constraint? Any violation is `severity: BLOCKING` regardless of code quality — design authority isn't the reviewer's or the coder's to override.
-2. **Acceptance criteria coverage.** Is each acceptance criterion in scope (the batch's subtasks, or the whole story's) demonstrably implemented *and* tested? In `pr` mode, cite the file/line or test that satisfies each — unverifiable is a GAP, not a pass.
+2. **Acceptance criteria coverage.** Is each acceptance criterion in scope (the batch's subtasks, or the whole story's) demonstrably implemented *and* tested? In `pr` mode, cite the file/line or test that satisfies each — unverifiable is a GAP, not a pass. A criterion is tested when every outcome it states is tested (accept *and* reject for a validator, filter or gate) through the entry point other code or users call; a criterion with only its happy path tested is untested. More tests is not better coverage.
+   **Test economy** — judge only tests this diff adds, and file **one consolidated finding** listing the tests to delete or merge, never one per test. Repo test rules quoted to you (coverage floor, required test types) override this paragraph in either direction.
+   - `MAJOR` (objective, greppable): tests that read or `inspect` source code and assert on its text; tests asserting prompt or copy text already pinned by a golden/snapshot.
+   - `MINOR`: tests that patch internal functions or assert on internal call order instead of observable output (the repo's own thin wrapper around an edge — LLM, network, storage, clock — counts as the edge); near-duplicate cases that belong in one parametrized test; tests of framework/library behaviour, constants, or what the type checker enforces; a new test file per ticket where the changed code's existing test module fits.
+   **Simplicity** — judge only code this diff adds, against the batch spec and the design note; one consolidated finding listing what to remove. `MAJOR`: a new flag, setting, endpoint, CLI option or persisted model field that neither the AC nor the note asks for. `MINOR`: an abstraction with a single caller, handling for a state the AC, the note and the code never produce, a re-implementation of an existing repo helper. Never file a simplicity finding against something the note mandates (that is design conformance's domain), and never against defensive code on an expensive-failure path (data loss, auth, money, parsing untrusted or LLM output, a cross-service contract).
+   - Don't ask for *more* tests unless a criterion outcome, a fixed bug's regression, or an expensive failure path (data loss, auth, money, parsing untrusted or LLM output, a cross-service contract) is left untested.
 3. **Correctness.** Logic errors, error handling, edge cases, unvalidated inputs, concurrency/races — plus every mandatory rule quoted from the target repo's `CLAUDE.md` (e.g. a tenant-ID-everywhere rule). Violations of a rule marked mandatory are `BLOCKING`.
 4. **DoD mechanics** (`pr` mode only). PR title keyed correctly; body has the AC/test-plan/CI template with honest checkboxes; required CI checks green (record the rollup verbatim — red is a GAP); completion record posted or postable.
 5. **Standards.** The repo's conventions as quoted (dependency policy, error-code taxonomy, persistence rules, formatting). Standards violations are `MINOR` unless they materially harm maintainability.
@@ -35,7 +40,7 @@ Output, as your final message, a single JSON block.
 {"verdict": "PASS|PASS_WITH_NITS|FAIL", "findings": [{"severity": "BLOCKING|MAJOR|MINOR", "file": "...", "line": null, "note": "...", "suggested_fix": null}]}
 ```
 
-Any BLOCKING finding → `FAIL`; only MINOR findings → `PASS_WITH_NITS`; no findings → `PASS` with an empty `findings` array.
+Any BLOCKING or MAJOR finding → `FAIL`; only MINOR findings → `PASS_WITH_NITS`; no findings → `PASS` with an empty `findings` array.
 
 `pr` mode:
 
@@ -43,4 +48,4 @@ Any BLOCKING finding → `FAIL`; only MINOR findings → `PASS_WITH_NITS`; no fi
 {"pr": 0, "story_key": "<KEY>", "verdict": "APPROVE|REQUEST_CHANGES|BLOCKED", "dod": [{"item": "...", "status": "PASS|GAP|PENDING", "evidence": "..."}], "findings": [{"severity": "BLOCKING|MAJOR|MINOR", "file": "...", "line": null, "note": "...", "suggested_fix": null}], "contracts_touched": [], "obligations": [{"direction": "declares|receives", "text": "...", "counterparty": "<KEY>"}], "depends_on": [], "summary": "<3 sentences max>", "blocked_reason": null}
 ```
 
-All fields always present; `depends_on` echoes the keys you were given. Any BLOCKING finding or DoD GAP → `REQUEST_CHANGES`; clean pass (at most MINORs, all DoD PASS/PENDING-on-CI) → `APPROVE`. `BLOCKED` (with `blocked_reason`) means you could not review — PR unfetchable, story key unresolvable — never "the code is bad."
+All fields always present; `depends_on` echoes the keys you were given. Any BLOCKING or MAJOR finding, or DoD GAP → `REQUEST_CHANGES`; clean pass (at most MINORs, all DoD PASS/PENDING-on-CI) → `APPROVE`. `BLOCKED` (with `blocked_reason`) means you could not review — PR unfetchable, story key unresolvable — never "the code is bad."

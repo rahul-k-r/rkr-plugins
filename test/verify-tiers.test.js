@@ -44,7 +44,7 @@ describe('two-tier verification: scoped per batch, full at the seam and final ga
 
   test('the validator knows scope, never overclaims, and never runs zero tests silently', () => {
     assert.match(VALIDATOR, /`scope: batch\|full`/);
-    assert.match(VALIDATOR, /"scope": "batch\|full"/);
+    assert.match(VALIDATOR, /"scope": "batch\|full\|baseline"/);
     assert.match(VALIDATOR, /not a full-suite PASS/);
     assert.match(VALIDATOR, /Never pass on zero tests/);
     assert.match(VALIDATOR, /"ran zero tests"/);

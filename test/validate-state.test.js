@@ -282,3 +282,52 @@ describe('revision budgets', () => {
     assert.strictEqual(budgeted({ replans_used: '9', max_replans: 1 }).status, OK, 'non-numeric');
   });
 });
+
+describe('batch sizing (schema v8)', () => {
+  // n subtasks spread over b batches, as evenly as the numbers allow.
+  const plan = (n, b, extra = {}) => ({
+    subtasks: Array.from({ length: n }, (_, i) => ({ id: `ST-${i + 1}`, batch: (i % b) + 1, ac: ['AC1'] })),
+    ...extra,
+  });
+  const sized = (p, schema_version = 8) => check({ ...valid, schema_version, plan: p });
+
+  test('more than 6 batches averaging under 4 subtasks is rejected without a reason', () => {
+    const r = sized(plan(14, 7));
+    assert.strictEqual(r.status, INVALID);
+    assert.match(r.stderr, /batching_reason/);
+  });
+
+  test('the same plan passes with a batching_reason', () => {
+    assert.strictEqual(sized(plan(14, 7, { batching_reason: 'each batch validates a migration the next depends on' })).status, OK);
+  });
+
+  test('6 small batches, or more batches that are full enough, pass', () => {
+    assert.strictEqual(sized(plan(6, 6)).status, OK);
+    assert.strictEqual(sized(plan(28, 7)).status, OK);
+  });
+
+  test('a batch over 8 subtasks is rejected', () => {
+    const r = sized(plan(9, 1));
+    assert.strictEqual(r.status, INVALID);
+    assert.match(r.stderr, /batch 1 has 9 subtasks/);
+  });
+
+  test('after a REPLAN only batches with work left count, so finished batches cannot trip it', () => {
+    // 5 batches of 4 done, then a replan adds 3 fresh-numbered batches of 2: 8 batches in all.
+    const done = Array.from({ length: 20 }, (_, i) => ({ id: `ST-${i + 1}`, batch: (i % 5) + 1, status: 'DONE', ac: ['AC1'] }));
+    const fresh = Array.from({ length: 6 }, (_, i) => ({ id: `ST-${21 + i}`, batch: 6 + (i % 3), ac: ['AC2'] }));
+    assert.strictEqual(sized({ subtasks: [...done, ...fresh] }).status, OK);
+  });
+
+  test('every subtask with work left must cite the AC or decision it delivers', () => {
+    const r = sized({ subtasks: [{ id: 'ST-1', batch: 1, ac: ['AC1'] }, { id: 'ST-2', batch: 1 }] });
+    assert.strictEqual(r.status, INVALID);
+    assert.match(r.stderr, /ST-2.*ac/);
+    assert.strictEqual(sized({ subtasks: [{ id: 'ST-1', batch: 1, status: 'DONE' }] }).status, OK, 'a finished subtask is history');
+  });
+
+  test('pre-v8 states are not checked, so in-flight runs resume unchanged', () => {
+    assert.strictEqual(sized(plan(14, 7), 7).status, OK);
+    assert.strictEqual(sized(plan(9, 1), null).status, OK);
+  });
+});

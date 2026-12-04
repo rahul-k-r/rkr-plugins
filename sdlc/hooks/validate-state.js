@@ -145,6 +145,27 @@ process.stdin.on('end', () => {
   }
   checkSection(section);
 
+  // Plan shape (planner.md), v8+ only so older in-flight states resume
+  // unchanged. Only subtasks with work left count: after a REPLAN the finished
+  // batches are history and must not trip the check.
+  if (Number(s.schema_version) >= 8) {
+    const open = subtasks.filter((t) => t.status !== 'DONE');
+    for (const t of open) {
+      if (!Array.isArray(t.ac) || !t.ac.length) fail(`subtask ${t.id} has no ac — every subtask cites the AC labels or design decisions it delivers`);
+    }
+    // Every batch carries a fixed dispatch cost, so many thin batches must say why.
+    const sizes = new Map();
+    for (const t of open) if (t.batch != null) sizes.set(String(t.batch), (sizes.get(String(t.batch)) || 0) + 1);
+    for (const [batch, n] of sizes) {
+      if (n > 8) fail(`batch ${batch} has ${n} subtasks — the planner's cap is 8; split it`);
+    }
+    const count = [...sizes.values()].reduce((a, n) => a + n, 0);
+    const reason = s.plan && typeof s.plan.batching_reason === 'string' && s.plan.batching_reason.trim();
+    if (sizes.size > 6 && count / sizes.size < 4 && !reason) {
+      fail(`the plan has ${sizes.size} batches averaging ${(count / sizes.size).toFixed(1)} subtasks — merge batches toward ~6 subtasks each, or set plan.batching_reason saying why none can merge`);
+    }
+  }
+
   if (s.lanes && typeof s.lanes === 'object') {
     for (const [name, l] of Object.entries(s.lanes)) {
       const status = l && l.status;
