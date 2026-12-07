@@ -38,6 +38,7 @@ Arguments arrive as `$ARGUMENTS`: `$1` is the story key — a real tracker key, 
 
 6. **Check CI — but only if a PR exists.** CI runs on the PR, so it won't have run before one is opened:
    - **No PR yet:** CI is **PENDING**, not a failure. The local gate is the pre-PR substitute. Cap the verdict at *ready to open the PR*.
+   - **PR still a draft:** CI hasn't run (target repos skip drafts) — **PENDING**; it runs once the PR is marked ready (`gh pr ready <PR#>`).
    - **PR open:** confirm the repo's required checks are green. Capture the run URL and per-job conclusions. A red check is a GAP — record the verbatim error.
 
 7. **Check decision records.** If the work made an architectural decision, confirm it's recorded: a `docs/adr/ADR-NNNN-*.md` for significant/cross-cutting choices (see `/sdlc:adr` for the threshold), or a one-line entry in `DECISIONS.md` for small locked choices. An undocumented decision that affects others is a GAP. **A decision already locked upstream by the ticket/design note is not an open architectural selection** — it does not require an ADR even if it introduces a new core dependency; a `DECISIONS.md` entry is sufficient. Reserve ADRs for choices *this story actually made* among real alternatives.

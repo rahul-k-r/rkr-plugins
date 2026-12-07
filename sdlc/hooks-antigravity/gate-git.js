@@ -14,7 +14,8 @@
 //      are all covered by .sdlc/config.json's releaseCommitPaths.
 //   2. Deny force-pushes targeting a protected branch (same set as #1).
 //   3. On a branch managed by a story-run story-state.json, deny push/PR-open before phase
-//      READY_FOR_PR / PR_OPENED (or AUTO_FIX, the --bypass fix loop).
+//      READY_FOR_PR / PR_OPENED (or AUTO_FIX, the --bypass fix loop, or AWAITING_CI for the
+//      repo's final commit, e.g. a version bump).
 //
 // I/O contract (confirmed against the real Antigravity hooks system, 2026-09-08): stdin JSON
 // in, stdout JSON out — no exit-code signaling. A PreToolUse hook's decision is entirely the
@@ -191,12 +192,12 @@ process.stdin.on('end', () => {
       return allow(); // no docs/stories — nothing story-run manages here
     }
 
-    const PUSH_OK = new Set(['READY_FOR_PR', 'PR_OPENED', 'AUTO_FIX']);
+    const PUSH_OK = new Set(['READY_FOR_PR', 'PR_OPENED', 'AUTO_FIX', 'AWAITING_CI']);
     if (state && !PUSH_OK.has(state.phase)) {
       return deny(
         `branch "${branch}" is managed by story ${state.story_key} (phase: ${state.phase}). ` +
-          `git push / gh pr create are allowed only at phase READY_FOR_PR or later (or AUTO_FIX, ` +
-          `the --bypass fix loop) — every batch and the final review must pass first. Finish the ` +
+          `git push / gh pr create are allowed only at phase READY_FOR_PR or later (or AUTO_FIX / ` +
+          `AWAITING_CI in the --bypass tail) — every batch and the final review must pass first. Finish the ` +
           `run, or resolve its escalation with --resume.`
       );
     }

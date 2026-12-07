@@ -33,7 +33,7 @@ describe('two-tier verification: scoped per batch, full at the seam and final ga
   });
 
   test('state schema carries both command sets', () => {
-    assert.match(STORY_RUN, /"verify_commands": \["\.\.\."\]/);
+    assert.match(STORY_RUN, /"verify_commands": \["\.\.\.[^"]*"\]/);
     assert.match(STORY_RUN, /"verify_batch": \["[^"]*null = run verify_commands every batch"\]/);
   });
 

@@ -10,7 +10,9 @@
 //   3. On a branch managed by a story-run story-state.json, deny
 //      `git push` / `gh pr create` before phase READY_FOR_PR / PR_OPENED.
 //      AUTO_FIX (the --bypass tail's review-fix loop) also pushes legally —
-//      it appends reviewed fix commits to an already-open PR.
+//      it appends reviewed fix commits to an already-open PR. AWAITING_CI
+//      pushes the repo's final commit (e.g. a version bump) on the green head.
+//      `gh pr create --draft` is matched; `gh pr ready` pushes nothing, so isn't.
 //
 // Release-commit exception: some repos document a standing convention that
 // the release commit (a changelog-heading rename plus a version bump, e.g.)
@@ -207,12 +209,12 @@ process.stdin.on('end', () => {
       if (state) break;
     }
 
-    const PUSH_OK = new Set(['READY_FOR_PR', 'PR_OPENED', 'AUTO_FIX']);
+    const PUSH_OK = new Set(['READY_FOR_PR', 'PR_OPENED', 'AUTO_FIX', 'AWAITING_CI']);
     if (state && !PUSH_OK.has(state.phase)) {
       deny(
         `branch "${branch}" is managed by story ${state.story_key} (phase: ${state.phase}). ` +
-          `git push / gh pr create are allowed only at phase READY_FOR_PR or later (or AUTO_FIX, ` +
-          `the --bypass fix loop) — every batch and the final review must pass first. Finish the ` +
+          `git push / gh pr create are allowed only at phase READY_FOR_PR or later (or AUTO_FIX / ` +
+          `AWAITING_CI in the --bypass tail) — every batch and the final review must pass first. Finish the ` +
           `run, or resolve its escalation with --resume.`
       );
     }

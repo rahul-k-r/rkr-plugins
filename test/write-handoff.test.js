@@ -59,6 +59,7 @@ describe('status', () => {
     });
     assert.strictEqual(status(md), 'AWAITING_REVIEW');
     assert.match(md, /pull\/7/);
+    assert.match(md, /gh pr ready 7/);
     assert.match(md, /\[ASSUMPTION\] assumed UTC — src\/a\.ts:10/);
   });
 

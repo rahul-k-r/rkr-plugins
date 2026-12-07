@@ -29,7 +29,7 @@ Arguments arrive as `$ARGUMENTS`: `$1` is an optional sprint id, resolved as `sp
 
 4. **Run the full local quality gate** (`/sdlc:build-check`) on the sprint branch head. If any step fails, stop and report — don't open the PR.
 
-5. **Open the PR.** `gh pr create --base main --head sprint/<id> --title "Sprint <id>: merge to main" --body "<body>"`. The title is **not** key-prefixed — it spans multiple stories. **Always** populate the body from this template; tick what's verified and leave the rest visible:
+5. **Open the PR as a draft.** `gh pr create --draft --base main --head sprint/<id> --title "Sprint <id>: merge to main" --body "<body>"`. The title is **not** key-prefixed — it spans multiple stories. **Always** populate the body from this template; tick what's verified and leave the rest visible:
 
    ```markdown
    ## Sprint <id> → main
@@ -54,7 +54,7 @@ Arguments arrive as `$ARGUMENTS`: `$1` is an optional sprint id, resolved as `sp
    - <deferred item — linked story> (or "none")
    ```
 
-6. **State the gate.** This PR merges only when the required checks are green **and** it has **1 approving review from a teammate with write access — no self-approval.** Request a reviewer.
+6. **Mark ready, then state the gate.** Target repos skip CI on draft PRs; once any last fix-ups are pushed, `gh pr ready <PR#>` so CI runs once on the final head. This PR merges only when the required checks are green **and** it has **1 approving review from a teammate with write access — no self-approval.** Request a reviewer.
 
 7. **Report back.** Print the PR URL, the included story keys, and the pending gate (CI + review). After it merges, remind the user to cut the next `sprint/<id+1>` branch from the updated `main`.
 

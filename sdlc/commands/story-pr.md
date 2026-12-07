@@ -1,5 +1,5 @@
 ---
-description: "Commit, push the story branch, and open the story PR against the resolved base branch — the step that triggers CI."
+description: "Commit, push the story branch, and open the story PR (as a draft) against the resolved base branch; marking it ready triggers CI."
 argument-hint: "[STORY-KEY] [--review] [--fix] [--plain]"
 ---
 
@@ -7,7 +7,7 @@ argument-hint: "[STORY-KEY] [--review] [--fix] [--plain]"
 
 Commit the current work, push the branch, and open a GitHub PR with the tracker key in the title — the step that takes a green local branch to "CI is running on a PR." Sits between `/sdlc:build-check` (local gate) and `/sdlc:story-check` (post-CI readiness) / `/sdlc:close-story` (close).
 
-Opening the PR is what triggers CI. The tracker links the PR to the issue by the `<KEY>:` prefix in the title (Jira and Linear both auto-link a mentioned key in a PR title or body), so the title format is not optional — except for a local key (no tracker), where nothing auto-links and the prefix is purely a naming convention.
+The PR opens as a draft and marking it ready is what triggers CI (step 6a). The tracker links the PR to the issue by the `<KEY>:` prefix in the title (Jira and Linear both auto-link a mentioned key in a PR title or body), so the title format is not optional — except for a local key (no tracker), where nothing auto-links and the prefix is purely a naming convention.
 
 > **Base branch:** read `branchModel` from `.sdlc/config.json`. Under `branchModel: sprint`, the story PR targets the **active sprint branch** `sprint/<id>` — it may be self-approved/merged once CI is green (the approval-required review happens later at the sprint→main merge, `/sdlc:sprint-pr`). Detect the sprint branch as the highest-numbered `sprint/*` on origin (`git ls-remote --heads origin 'sprint/*'`); if it can't be determined unambiguously, ask, and accept an explicit base override. Under `branchModel: direct`, the story PR targets `main` directly and may likewise be self-approved/merged once CI is green — there is no sprint boundary and no second-reviewer gate in this model.
 
@@ -46,7 +46,7 @@ Arguments arrive as `$ARGUMENTS`: `$1` is an optional story key — a real track
 
 5. **Push and set upstream.** `git push -u origin <branch>` (`-C <worktree>` when set).
 
-6. **Open the PR against the resolved base branch.** `gh pr create --base <base_branch> --title "<KEY>: <summary>" --body "<body>"` (`cd <worktree> &&` prefix when set) — `<base_branch>` is `sprint/<id>` under `branchModel: sprint`, or `main` under `branchModel: direct` (both resolved above). **Always** populate the body from this template — the checklists (`- [ ]`) are not optional; tick what's verified and leave the rest visible so the reviewer sees what's outstanding:
+6. **Open the PR as a draft against the resolved base branch.** `gh pr create --draft --base <base_branch> --title "<KEY>: <summary>" --body "<body>"` (`cd <worktree> &&` prefix when set) — `<base_branch>` is `sprint/<id>` under `branchModel: sprint`, or `main` under `branchModel: direct` (both resolved above). **Always** populate the body from this template — the checklists (`- [ ]`) are not optional; tick what's verified and leave the rest visible so the reviewer sees what's outstanding:
 
    ```markdown
    ## Summary
@@ -66,6 +66,8 @@ Arguments arrive as `$ARGUMENTS`: `$1` is an optional story key — a real track
    - [ ] New/updated tests mapped to AC (<which test covers which AC>); edge cases: <…>
    - [ ] Manual / out-of-band steps where tests don't fully cover the AC: <commands, endpoints, expected output — or "n/a">
 
+   **Dev check:** yes — <what to try on dev after deploy> | no — <why not>
+
    ## Required CI checks (gate this PR)
    - [ ] <check name 1>
    - [ ] <check name 2>
@@ -75,9 +77,15 @@ Arguments arrive as `$ARGUMENTS`: `$1` is an optional story key — a real track
 
    Don't tick a box you haven't actually verified — an unchecked item is a signal, not a formatting miss. The AC block may instead be a Markdown table with a status column (✅/⬜) if that reads cleaner; either form is fine as long as every AC maps to evidence.
 
-7. **Report back.** Print the PR URL, its base, and the required checks that gate the merge. Next steps: wait for CI green, then merge into `<base_branch>` (self-approval allowed under this repo's `branchModel`), `/sdlc:story-check` to verify, `/sdlc:close-story` to close.
+   **Dev check** keeps one of its two forms. Dev deploys are manual and the developer authorises each one; this line suggests whether this PR needs a deploy and a look on dev. `yes` when the change is user-visible or touches deploy/runtime config, infra-adjacent code, migrations, or external integrations; `no` for tests-only, docs, or refactors with no behaviour change.
+
+6a. **Mark ready when the PR is done.** Target repos skip CI on draft PRs, so review and fix rounds cost no CI minutes. Once review (including `--review`/`/sdlc:review-run` and any `/sdlc:review-fix` rounds) is done and the branch is otherwise mergeable, `gh pr ready <PR#>` — before any version bump, so CI runs once on the ready head and the bump lands on a green head. If a review round is still coming, leave it draft and say so.
+
+7. **Report back.** Print the PR URL, its base, whether it is still a draft, the Dev check line, and the required checks that gate the merge. Next steps: mark it ready if still a draft, wait for CI green, then merge into `<base_branch>` (self-approval allowed under this repo's `branchModel`), `/sdlc:story-check` to verify, `/sdlc:close-story` to close.
 
 ## Updating an existing PR
+
+When the story PR already exists as a draft (e.g. opened by `/sdlc:story-run`) and review is done, this command's job is step 6a: `gh pr ready <PR#>`, not a new PR.
 
 When the story PR already exists and you're making a follow-up change (addressing review feedback, fixing a red check), **do not auto-push** — pushing updates the live PR:
 

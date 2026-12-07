@@ -14,7 +14,7 @@ Consumes review findings against **one PR the current developer authored** and w
 - **Author-owned PRs only.** The PR's author must be the current developer (`gh api user` vs. `gh pr view --json author`). Anyone else's PR → report what *would* be triaged and stop; pushing autonomous commits to a teammate's branch is never this command's call.
 - **Open, unmerged, story-branch PRs only.** Never a `sprint/*` or `main` head branch, never a merged/closed PR, never review-run's Mode B (the sprint-close gate rejects `--fix` outright — auto-committing to a sprint branch during the close gate is not a thing this plugin invites).
 - **Cross-ticket findings always escalate.** Anything from the `integrator` (contract drift, cross-story obligations, merge order) is design-level by definition — never autofixed.
-- **Never merges, never approves, never transitions the tracker.** It fixes and re-verifies; the human gates stay where they are.
+- **Never merges, never approves, never transitions the tracker.** It fixes and re-verifies; the human gates stay where they are. (Marking a draft PR ready on `FIXED_CLEAN`, step 5, is none of these.)
 
 ## Usage
 
@@ -56,7 +56,7 @@ No `--resume`: the loop is short and a re-review must be fresh anyway (the diff 
       - **Clean** — `reviewer` returns `APPROVE` with no BLOCKING/MAJOR, **and** (when `review` is set) `/code-review` surfaces nothing new at that effort → verdict `FIXED_CLEAN`, exit loop.
       - **Findings remain** (from either pass) → merge them and re-triage (step 3), tagged by source as before. New FIX items and budget left → next attempt. Otherwise → verdict `ESCALATE` with the residuals.
 
-5. **Report.** Post one PR comment as the audit trail: findings fixed (with commit SHAs), findings escalated (with the triage reasoning), verdict, attempts used. In chat: the same, led by the verdict; escalated items framed as the decisions the developer now owns. Restore the original branch if step 4a switched it in the current checkout (nothing to restore when operating in a recorded `worktree` — the session's own branch was never touched). Write the stats snapshot (and publish the Artifact if `--show-stats`).
+5. **Report.** On `FIXED_CLEAN`, standalone or under `review-run --fix`, mark the PR ready if it is a draft (`gh pr ready <PR#>`): the review round is done, so CI runs now, once (target repos skip CI on drafts). Inside `story-run --bypass` the tail does this itself; on `ESCALATE` leave it draft. Post one PR comment as the audit trail: findings fixed (with commit SHAs), findings escalated (with the triage reasoning), verdict, attempts used. In chat: the same, led by the verdict; escalated items framed as the decisions the developer now owns. Restore the original branch if step 4a switched it in the current checkout (nothing to restore when operating in a recorded `worktree` — the session's own branch was never touched). Write the stats snapshot (and publish the Artifact if `--show-stats`).
 
 ## When the human is asked
 

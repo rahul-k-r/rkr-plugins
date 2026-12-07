@@ -29,8 +29,8 @@ function nextAction(s, key, pendingDecisions) {
   }
   if (s.phase === 'PR_OPENED') {
     return s.bypass
-      ? `The PR is open but the --bypass tail hasn't finished: run \`${resume}\` to continue auto-review → CI → merge → close.`
-      : 'Review the PR (yourself or `/sdlc:review-run`), starting with the review notes below; then merge and `/sdlc:close-story`.';
+      ? `The PR is open but the --bypass tail hasn't finished: run \`${resume}\` to continue auto-review → ready → CI → merge → close.`
+      : `The PR is a draft. Review it (yourself or \`/sdlc:review-run\`), starting with the review notes below; once review and fixes are done, \`gh pr ready ${(s.pr && s.pr.number) || '<PR#>'}\` (CI runs from here); then merge and \`/sdlc:close-story\`.`;
   }
   return `Run \`${resume}\` — it continues from phase ${s.phase}.`;
 }

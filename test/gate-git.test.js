@@ -223,7 +223,7 @@ describe('story-phase push gate', () => {
     return r;
   };
 
-  for (const phase of ['READY_FOR_PR', 'PR_OPENED', 'AUTO_FIX']) {
+  for (const phase of ['READY_FOR_PR', 'PR_OPENED', 'AUTO_FIX', 'AWAITING_CI']) {
     test(`push is allowed at phase ${phase}`, () => {
       assert.strictEqual(statusOf(withPhase(phase), 'git push -u origin HEAD'), ALLOW);
     });
@@ -240,6 +240,8 @@ describe('story-phase push gate', () => {
   test('gh pr create is gated by the same phases', () => {
     assert.strictEqual(statusOf(withPhase('IMPLEMENT'), 'gh pr create --fill'), DENY);
     assert.strictEqual(statusOf(withPhase('READY_FOR_PR'), 'gh pr create --fill'), ALLOW);
+    assert.strictEqual(statusOf(withPhase('IMPLEMENT'), 'gh pr create --draft --fill'), DENY);
+    assert.strictEqual(statusOf(withPhase('IMPLEMENT'), 'gh pr ready 7'), ALLOW);
   });
 
   test('a branch with no matching story state is not phase-gated', () => {
